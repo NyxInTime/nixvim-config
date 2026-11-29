@@ -69,7 +69,13 @@
       };
     };
     # treesitter does stuff
-    treesitter.enable = true;
+    treesitter = {
+      enable = true;
+      settings = {
+        highlight.enable = true;
+        ensure_installed = [ "c_sharp" ];
+      };
+    };
     # shows git changes
     gitsigns.enable = true;
     # autoclose brackets and tags
