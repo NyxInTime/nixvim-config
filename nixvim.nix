@@ -9,6 +9,7 @@
     qt6.qtdeclarative
     dotnetCorePackages.sdk_10_0
     netcoredbg
+    mono
   ];
   globals.mapleader = " ";
   imports = [
