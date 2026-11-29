@@ -7,7 +7,7 @@
 {
   extraPackages = with pkgs; [
     qt6.qtdeclarative
-    dotnetCorePackages.sdk_9_0
+    dotnetCorePackages.sdk_10_0
     netcoredbg
   ];
   globals.mapleader = " ";
