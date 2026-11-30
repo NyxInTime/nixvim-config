@@ -17,9 +17,27 @@
     ./nixvim/globals.nix
     ./nixvim/keymaps.nix
   ];
+
+  extraPlugins = with pkgs.vimPlugins; [
+    (pkgs.vimUtils.buildVimPlugin {
+      name = "ultimate-autopair";
+      src = pkgs.fetchFromGitHub {
+        owner = "altermo";
+        repo = "ultimate-autopair.nvim";
+        rev = "6b58234de921437836efe27714b2026ed2ee235a";
+        hash = "sha256-JEL6ansTFn4930gz6i7zUyvCaSxHJImz8hdwoQmX7qM=";
+      };
+    })
+    onedark-nvim
+    catppuccin-nvim
+    tokyonight-nvim
+    kanagawa-nvim
+    gruvbox-nvim
+    rose-pine
+  ];
+
   waylandSupport = true;
   # colorscheme
-  colorschemes.onedark.enable = true;
   plugins = {
 
     # fuzzy file finder
@@ -45,12 +63,16 @@
           find_files = {
             hidden = true;
           };
+          colorscheme = {
+            enable_preview = true;
+          };
         };
 
       };
 
       keymaps = {
         "<leader><leader>" = "find_files";
+        "<leader>c" = "colorscheme";
 
       };
     };
@@ -221,33 +243,77 @@
       };
     };
   };
-  extraPlugins = [
-    (pkgs.vimUtils.buildVimPlugin {
-      name = "ultimate-autopair";
-      src = pkgs.fetchFromGitHub {
-        owner = "altermo";
-        repo = "ultimate-autopair.nvim";
-        rev = "6b58234de921437836efe27714b2026ed2ee235a";
-        hash = "sha256-JEL6ansTFn4930gz6i7zUyvCaSxHJImz8hdwoQmX7qM=";
-      };
-    })
-  ];
+
   extraConfigLua = ''
-    	require('ultimate-autopair').setup({
+    require('ultimate-autopair').setup({
 
-    	})
-      vim.lsp.config('gdscript', {
-          cmd = vim.lsp.rpc.connect('127.0.0.1', 6005),
-          root_markers = {'project.godot', '.git'},
-      })
+    })
 
-      vim.lsp.enable('gdscript')
+    vim.lsp.config('gdscript', {
+      cmd = vim.lsp.rpc.connect('127.0.0.1', 6005),
+      root_markers = {'project.godot', '.git'},
+    })
 
-        local dap, dapui = require("dap"), require("dapui")
-        dap.listeners.before.attach.dapui_config = function() dapui.open() end
-        dap.listeners.before.launch.dapui_config = function() dapui.open() end
+    vim.lsp.enable('gdscript')
+
+    local dap, dapui = require("dap"), require("dapui")
+    dap.listeners.before.attach.dapui_config = function() dapui.open() end
+    dap.listeners.before.launch.dapui_config = function() dapui.open() end
     dap.listeners.before.event_terminated.dapui_config = function() dapui.close() end
     dap.listeners.before.event_exited.dapui_config = function() dapui.close() end
+
+    -- Theme sync engine
+    require("onedark").setup({
+      style = "dark",
+    })
+
+    local theme_file = vim.fn.expand("~/.config/nvim-theme")
+    local default_theme = "onedark"
+    local is_applying = false
+
+    local function apply_theme_from_file()
+      if vim.fn.filereadable(theme_file) ~= 1 then
+        pcall(vim.cmd.colorscheme, default_theme)
+        return
+      end
+
+      local lines = vim.fn.readfile(theme_file)
+      local theme = lines[1] and vim.trim(lines[1]) or ""
+
+      if theme ~= "" and theme ~= vim.g.colors_name then
+        is_applying = true
+        pcall(vim.cmd.colorscheme, theme)
+        is_applying = false
+      end
+    end
+
+    apply_theme_from_file()
+
+    vim.api.nvim_create_autocmd("ColorScheme", {
+      callback = function(args)
+        if is_applying then return end
+        if args.match and args.match ~= "" then
+          vim.fn.writefile({ args.match }, theme_file)
+        end
+      end,
+    })
+
+    local fs_event = vim.uv.new_fs_event()
+    local function start_watcher()
+      if vim.fn.filereadable(theme_file) ~= 1 then
+        vim.fn.writefile({ vim.g.colors_name or default_theme }, theme_file)
+      end
+
+      fs_event:start(theme_file, {}, vim.schedule_wrap(function(err)
+        if not err then
+          apply_theme_from_file()
+          fs_event:stop()
+          start_watcher()
+        end
+      end))
+    end
+
+    start_watcher()
   '';
 
   diagnostic = {
