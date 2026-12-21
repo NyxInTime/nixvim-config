@@ -8,11 +8,6 @@
 
     scrolloff = 7;
 
-    clipboard = {
-      register = "unnamedplus";
-      provider = "wl-copy";
-    };
-
     undofile = true;
     swapfile = true;
     backup = false;
@@ -35,4 +30,9 @@
       command = "setlocal shiftwidth=2 tabstop=2 softtabstop=2";
     }
   ];
+
+  clipboard = {
+    register = "unnamedplus";
+    providers.wl-copy.enable = true;
+  };
 }
