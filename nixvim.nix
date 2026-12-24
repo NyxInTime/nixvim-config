@@ -145,7 +145,6 @@
         ];
       };
     };
-    wakatime.enable = true;
     godot.enable = true;
 
     statuscol = {
